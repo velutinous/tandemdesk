@@ -79,9 +79,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .panes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; min-height: 0; }
 .pane { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; border-radius: var(--radius); min-width: 0; min-height: 0; overflow: hidden; }
 .pane-head { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 12px; border-bottom: 1px solid var(--line); }
-.pane-head select { flex: 1; min-width: 0; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 5px 6px; font-weight: 600; text-overflow: ellipsis; }
-.pane-head select:hover { border-color: var(--line); }
-.pane-head option, .pane-head optgroup { background: var(--panel); color: var(--text); }
+.model-pick { flex: 1; min-width: 0; position: relative; }
+.model-button { display: flex; align-items: baseline; gap: 8px; width: 100%; background: transparent; color: inherit; font: inherit; border: 1px solid transparent; border-radius: 8px; padding: 5px 8px; text-align: left; cursor: pointer; }
+.model-button::after { content: ""; flex: none; align-self: center; margin-left: auto; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: translateY(-2px) rotate(45deg); }
+.model-button:hover, .model-button[aria-expanded="true"] { border-color: var(--line); }
+.model-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-button small { color: var(--muted); white-space: nowrap; }
+.model-menu.glass { position: absolute; top: calc(100% + 6px); left: 0; width: min(320px, 100%); max-height: min(60vh, 420px); overflow: auto; z-index: 20; padding: 6px; border-radius: 12px; background: var(--panel); }
+.model-menu button { display: flex; align-items: center; gap: 8px; width: 100%; background: transparent; color: inherit; font: inherit; border: 0; border-radius: 8px; padding: 7px 8px; text-align: left; cursor: pointer; }
+.model-menu button::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--muted); }
+.model-menu button[aria-checked="true"]::before { background: var(--fill); border-color: var(--fill); }
+.model-menu button:hover, .model-menu button:focus-visible { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.model-group { margin: 6px 8px 2px; font-size: 12px; color: var(--muted); }
+.model-menu .meta { margin: 2px 8px 6px; }
 .pane-body { overflow: auto; padding: 14px 16px; overscroll-behavior: contain; }
 .pane-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 7px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; min-height: 33px; }
 .pane-foot b { color: var(--text); font-weight: 600; }

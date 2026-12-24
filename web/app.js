@@ -1,5 +1,5 @@
-import { render } from "/render.js";
-import { draw } from "/art.js";
+import { render } from "./render.js";
+import { draw } from "./art.js";
 
 const TOKEN = document.querySelector('meta[name="tandemdesk-token"]').content;
 const $ = (id) => document.getElementById(id);
@@ -93,10 +93,10 @@ function defaultPanes() {
 async function changePanes(next) {
   if (ui.running) return toast("Wait for the replies to finish, or stop them first.");
   try {
-    if (ui.thread) ui.thread = await api(`/api/threads/${ui.thread.id}/panes`, { method: "PUT", body: { panes: next } });
+    if (ui.thread) ui.thread = await api(`api/threads/${ui.thread.id}/panes`, { method: "PUT", body: { panes: next } });
     else {
       ui.draft = next;
-      ui.data.settings = await api("/api/settings", { method: "PUT", body: { panes: next } });
+      ui.data.settings = await api("api/settings", { method: "PUT", body: { panes: next } });
     }
     drawPanes();
   } catch (error) {
@@ -105,28 +105,56 @@ async function changePanes(next) {
   }
 }
 
+// A menu, not a native <select>, so the models of every service show grouped
+// under the service's name and the list looks the same in every browser.
 function modelSelect(pane, index) {
-  const choices = [];
-  const select = el("select", { "aria-label": `Model for column ${index + 1}` });
+  const host = el("div", { class: "model-pick" });
+  const menuId = `model-menu-${index}`;
+  const current = ui.data.providers.find((p) => p.id === pane.provider);
+  const listed = current && (current.kind === "agent" && !current.models?.length ? pane.model === "default" : current.models?.some((m) => m.id === pane.model));
+  const label = !listed ? `${pane.model} (no longer listed)` : pane.model === "default" ? `${current.name} (its own default)` : pane.model;
+  const button = el("button", { class: "model-button", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": menuId, "aria-label": `Model for column ${index + 1}: ${label}` }, el("span", { class: "model-name", text: label }), listed && ui.data.providers.length > 1 ? el("small", { text: current.name }) : null);
+  const menu = el("div", { class: "model-menu glass", id: menuId, role: "menu", hidden: true });
+  const close = (focus) => {
+    menu.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    if (focus) button.focus();
+  };
   for (const p of ui.data.providers) {
-    const group = el("optgroup", { label: p.name });
     const list = p.kind === "agent" && !p.models?.length ? [{ id: "default" }] : p.models || [];
-    if (!list.length) group.append(el("option", { text: "No models yet. Open Models to fetch them.", disabled: true }));
+    menu.append(el("p", { class: "model-group", text: p.name }));
+    if (!list.length) menu.append(el("p", { class: "meta", text: "No models yet. Open Models to fetch them." }));
     for (const m of list) {
-      choices.push({ provider: p.id, model: m.id });
-      group.append(el("option", { value: String(choices.length - 1), text: m.id === "default" ? `${p.name} (its own default)` : m.id, selected: pane.provider === p.id && pane.model === m.id }));
+      const chosen = pane.provider === p.id && pane.model === m.id;
+      menu.append(el("button", { type: "button", role: "menuitemradio", "aria-checked": String(chosen), text: m.id === "default" ? `${p.name} (its own default)` : m.id, onclick: () => {
+        close(true);
+        if (chosen) return;
+        const next = panes().map((q) => ({ provider: q.provider, model: q.model }));
+        next[index] = { provider: p.id, model: m.id };
+        changePanes(next);
+      } }));
     }
-    select.append(group);
   }
-  if (!choices.some((c) => c.provider === pane.provider && c.model === pane.model)) {
-    select.prepend(el("option", { text: `${pane.model} (no longer listed)`, selected: true, disabled: true }));
-  }
-  select.addEventListener("change", () => {
-    const next = panes().map((p) => ({ provider: p.provider, model: p.model }));
-    next[index] = choices[Number(select.value)];
-    changePanes(next);
+  button.addEventListener("click", () => {
+    const open = menu.hidden;
+    for (const other of document.querySelectorAll(".model-menu:not([hidden])")) other.hidden = true;
+    for (const other of document.querySelectorAll(".model-button[aria-expanded=true]")) other.setAttribute("aria-expanded", "false");
+    menu.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    if (open) (menu.querySelector("[aria-checked=true]") || menu.querySelector("button"))?.focus();
   });
-  return select;
+  host.addEventListener("keydown", (e) => {
+    if (menu.hidden) return;
+    const items = [...menu.querySelectorAll("button")];
+    const at = items.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.stopPropagation(); close(true); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); items[(at + 1) % items.length]?.focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); items[(at - 1 + items.length) % items.length]?.focus(); }
+    else if (e.key === "Home") { e.preventDefault(); items[0]?.focus(); }
+    else if (e.key === "End") { e.preventDefault(); items.at(-1)?.focus(); }
+  });
+  host.append(button, menu);
+  return host;
 }
 
 function replyNode(message, { live = false } = {}) {
@@ -225,7 +253,7 @@ function drawThreads() {
 async function openThread(id) {
   if (ui.running) return toast("Wait for the replies to finish, or stop them first.");
   try {
-    ui.thread = await api(`/api/threads/${id}`);
+    ui.thread = await api(`api/threads/${id}`);
     closeDrawers();
     drawThreads();
     drawPanes();
@@ -248,7 +276,7 @@ async function removeThread(t) {
   if (ui.running && ui.thread?.id === t.id) return toast("Stop the replies first.");
   if (!confirm(`Delete "${t.title}"? This cannot be undone.`)) return;
   try {
-    await api(`/api/threads/${t.id}`, { method: "DELETE" });
+    await api(`api/threads/${t.id}`, { method: "DELETE" });
     ui.data.threads = ui.data.threads.filter((x) => x.id !== t.id);
     if (ui.thread?.id === t.id) newThread();
     else drawThreads();
@@ -314,7 +342,7 @@ async function send(text) {
   setRunning(true);
   try {
     if (!ui.thread) {
-      ui.thread = await api("/api/threads", { method: "POST", body: { panes: ui.draft } });
+      ui.thread = await api("api/threads", { method: "POST", body: { panes: ui.draft } });
       drawPanes();
     }
     for (const pane of ui.thread.panes) {
@@ -329,7 +357,7 @@ async function send(text) {
     }
     if (ui.thread.title === "New thread") ui.thread.title = text.replace(/\s+/g, " ").slice(0, 60);
     $("thread-title").textContent = ui.thread.title;
-    const res = await fetch(`/api/threads/${ui.thread.id}/run`, { method: "POST", headers: { "x-tandemdesk-token": TOKEN, "content-type": "application/json" }, body: JSON.stringify({ prompt: text, skills: ui.skills }) });
+    const res = await fetch(`api/threads/${ui.thread.id}/run`, { method: "POST", headers: { "x-tandemdesk-token": TOKEN, "content-type": "application/json" }, body: JSON.stringify({ prompt: text, skills: ui.skills }) });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The desk could not start that.");
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
@@ -352,13 +380,13 @@ async function send(text) {
     if (ui.live.size && ui.thread) {
       ui.live.clear();
       try {
-        ui.thread = await api(`/api/threads/${ui.thread.id}`);
+        ui.thread = await api(`api/threads/${ui.thread.id}`);
       } catch {}
       drawPanes();
     }
     setRunning(false);
     try {
-      ui.data.threads = (await api("/api/state")).threads;
+      ui.data.threads = (await api("api/state")).threads;
     } catch {}
     drawThreads();
     $("prompt").focus();
@@ -489,7 +517,7 @@ function drawToday() {
 async function watchGauges() {
   for (;;) {
     try {
-      const res = await fetch("/api/gauges", { headers: { "x-tandemdesk-token": TOKEN } });
+      const res = await fetch("api/gauges", { headers: { "x-tandemdesk-token": TOKEN } });
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -532,7 +560,7 @@ function drawSkills() {
       ui.skills = box.checked ? [...ui.skills, s.id] : ui.skills.filter((x) => x !== s.id);
       $("skills-button").textContent = ui.skills.length ? `Skills (${ui.skills.length})` : "Skills";
       try {
-        await api("/api/settings", { method: "PUT", body: { skills: ui.skills } });
+        await api("api/settings", { method: "PUT", body: { skills: ui.skills } });
       } catch {}
     });
     pop.append(el("label", {}, box, el("span", {}, s.name, " ", el("span", { class: "where", text: `from ${s.source}` })), el("small", { text: s.description || "No description." })));
@@ -542,7 +570,7 @@ function drawSkills() {
 // ---- models dialog -------------------------------------------------------------
 async function refresh() {
   const today = ui.today;
-  ui.data = await api("/api/state");
+  ui.data = await api("api/state");
   ui.today = today || ui.data.today;
 }
 
@@ -594,8 +622,8 @@ function providerForm(base, onDone) {
     status.className = "status";
     status.textContent = "Saving…";
     try {
-      const saved = await api("/api/providers", { method: "POST", body: { id: base.id, kind: base.kind, agent: base.agent, name: name.value, baseUrl: baseUrl.value, keyEnv: keyEnv.value, command: command.value, models: rows.read(), fallbacks: base.fallbacks } });
-      if (key.value.trim()) await api(`/api/providers/${saved.id}/key`, { method: "PUT", body: { key: key.value.trim() } });
+      const saved = await api("api/providers", { method: "POST", body: { id: base.id, kind: base.kind, agent: base.agent, name: name.value, baseUrl: baseUrl.value, keyEnv: keyEnv.value, command: command.value, models: rows.read(), fallbacks: base.fallbacks } });
+      if (key.value.trim()) await api(`api/providers/${saved.id}/key`, { method: "PUT", body: { key: key.value.trim() } });
       key.value = "";
       await refresh();
       onDone();
@@ -613,7 +641,7 @@ async function fetchModels(id) {
   checks.set(id, { text: "Checking…" });
   drawModels();
   try {
-    const { models } = await api(`/api/providers/${id}/models`, { method: "POST" });
+    const { models } = await api(`api/providers/${id}/models`, { method: "POST" });
     await refresh();
     checks.set(id, { good: true, text: `Connected. ${models.length} ${models.length === 1 ? "model" : "models"} found. This did not send a prompt, so it cost nothing.` });
   } catch (error) {
@@ -654,8 +682,8 @@ function drawModels() {
               { class: "row" },
               p.kind !== "agent" ? el("button", { class: "btn", type: "button", text: "Check connection and fetch models", onclick: () => fetchModels(p.id) }) : null,
               el("button", { class: "btn", type: "button", text: "Edit", onclick: () => { editing = p; drawModels(); } }),
-              p.kind !== "agent" && p.key.from === "saved" ? el("button", { class: "btn", type: "button", text: "Forget saved key", onclick: async () => { await api(`/api/providers/${p.id}/key`, { method: "DELETE" }); await refresh(); drawModels(); } }) : null,
-              el("button", { class: "btn danger", type: "button", text: "Remove", onclick: async () => { if (!confirm(`Remove ${p.name}? Its saved key is deleted too.`)) return; await api(`/api/providers/${p.id}`, { method: "DELETE" }); await refresh(); drawModels(); drawPanes(); drawLimits(); } }),
+              p.kind !== "agent" && p.key.from === "saved" ? el("button", { class: "btn", type: "button", text: "Forget saved key", onclick: async () => { await api(`api/providers/${p.id}/key`, { method: "DELETE" }); await refresh(); drawModels(); } }) : null,
+              el("button", { class: "btn danger", type: "button", text: "Remove", onclick: async () => { if (!confirm(`Remove ${p.name}? Its saved key is deleted too.`)) return; await api(`api/providers/${p.id}`, { method: "DELETE" }); await refresh(); drawModels(); drawPanes(); drawLimits(); } }),
             ),
       ),
     );
@@ -669,7 +697,7 @@ function drawSettings() {
   const s = ui.data.settings;
   const save = async (patch) => {
     try {
-      ui.data.settings = await api("/api/settings", { method: "PUT", body: patch });
+      ui.data.settings = await api("api/settings", { method: "PUT", body: patch });
       return true;
     } catch (error) {
       toast(error.message);
@@ -711,7 +739,7 @@ function drawer(id, button) {
 }
 
 async function boot() {
-  ui.data = await api("/api/state");
+  ui.data = await api("api/state");
   ui.skills = ui.data.settings.skills || [];
   ui.draft = defaultPanes();
   applyTheme();
@@ -737,7 +765,7 @@ async function boot() {
     grow();
     send(text);
   });
-  $("stop").addEventListener("click", () => ui.thread && api(`/api/threads/${ui.thread.id}/stop`, { method: "POST", body: {} }).catch(() => {}));
+  $("stop").addEventListener("click", () => ui.thread && api(`api/threads/${ui.thread.id}/stop`, { method: "POST", body: {} }).catch(() => {}));
   $("new-thread").addEventListener("click", newThread);
   $("add-pane").addEventListener("click", () => changePanes([...panes().map((p) => ({ provider: p.provider, model: p.model })), firstChoice()]));
   $("open-models").addEventListener("click", () => { editing = null; closeDrawers(); drawModels(); $("models-dialog").showModal(); });
@@ -749,7 +777,9 @@ async function boot() {
   const pop = $("skills-pop");
   const closePop = () => { pop.hidden = true; skillsButton.setAttribute("aria-expanded", "false"); };
   skillsButton.addEventListener("click", () => { pop.hidden = !pop.hidden; skillsButton.setAttribute("aria-expanded", String(!pop.hidden)); });
-  document.addEventListener("click", (e) => { if (!pop.hidden && !e.target.closest(".popover-host")) closePop(); });
+  document.addEventListener("click", (e) => { if (!pop.hidden && !e.target.closest(".popover-host")) closePop();
+    if (!e.target.closest(".model-pick")) for (const menu of document.querySelectorAll(".model-menu:not([hidden])")) { menu.hidden = true; menu.previousElementSibling.setAttribute("aria-expanded", "false"); }
+  });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!pop.hidden) { closePop(); skillsButton.focus(); } closeDrawers(); } });
   prompt.focus();
 }
