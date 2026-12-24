@@ -263,3 +263,24 @@ test("closing the page mid-reply stops the models", async () => {
   assert.equal(app.desk.thread(thread.id).panes[0].messages[1].stop, "stopped");
   await app.close();
 });
+
+test("a prompt for one column goes to that column only, while another column is still replying", async () => {
+  const { desk } = fastDesk();
+  const t = desk.createThread([{ provider: "demo", model: "demo-careful" }, { provider: "demo", model: "demo-quick" }]);
+  const [slow, fast] = t.panes.map((p) => p.id);
+  const first = desk.run(t.id, "for the slow one", { panes: [slow] });
+  assert.equal(desk.busy(t.id, [slow]), true);
+  assert.equal(desk.busy(t.id, [fast]), false);
+  await assert.rejects(desk.run(t.id, "again", { panes: [slow] }), /already replying/);
+  await assert.rejects(desk.run(t.id, "to all", {}), /already replying/);
+  const seen = [];
+  await desk.run(t.id, "for the fast one", { panes: [fast], emit: (e) => seen.push(e) });
+  assert.ok(seen.every((e) => e.pane === undefined || e.pane === fast));
+  await first;
+  const saved = desk.thread(t.id);
+  assert.deepEqual(saved.panes[0].messages.map((m) => [m.role, m.role === "user" ? m.content : "reply"]), [["user", "for the slow one"], ["assistant", "reply"]]);
+  assert.deepEqual(saved.panes[1].messages.map((m) => [m.role, m.role === "user" ? m.content : "reply"]), [["user", "for the fast one"], ["assistant", "reply"]]);
+  assert.match(saved.panes[1].messages[1].content, /for the fast one/);
+  assert.equal(desk.busy(t.id), false);
+  await assert.rejects(desk.run(t.id, "x", { panes: ["n_000000000000"] }), /No such column/);
+});
