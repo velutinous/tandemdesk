@@ -1,0 +1,14 @@
+/* Machine load: thicker bars with rounded ends and quarter marks. */
+[data-thread-details-block-id="machineLoad"] :is(a, [tabindex])[aria-label] {
+  height: 30px !important;
+}
+[data-thread-details-block-id="machineLoad"] :is(a, [tabindex])[aria-label] > span:nth-child(2):not(:last-child) {
+  height: 6px !important;
+  border-radius: 99px !important;
+  background-image: linear-gradient(90deg, transparent calc(25% - 0.5px), #80808066 0 calc(25% + 0.5px), transparent 0 calc(50% - 0.5px), #80808080 0 calc(50% + 0.5px), transparent 0 calc(75% - 0.5px), #80808066 0 calc(75% + 0.5px), transparent 0) !important;
+}
+[data-thread-details-block-id="machineLoad"] :is(a, [tabindex])[aria-label] > span:nth-child(2):not(:last-child) > span:not([aria-hidden]) {
+  border-radius: 99px !important;
+  box-shadow: inset 0 1px 0 #ffffff59, 0 0 10px -2px currentColor;
+  transition: width 0.5s ease;
+}

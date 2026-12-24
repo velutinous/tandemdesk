@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- The parts of T3 Code's page that the gauge styles reach for, copied by
+     hand from its source (apps/web/src/components/chat, commit f7d544a6,
+     24 December 2026). It is here so the selectors can be checked without
+     running T3 Code. It is not T3 Code, and it does not show how the result
+     looks there. -->
+<html class="dark">
+<body>
+<div data-thread-details-card>
+  <div data-thread-details-unit>
+    <div data-thread-details-block-id="usage"><button></button><div data-thread-details-block>
+      <div><div>
+        <div tabindex="0" aria-label="Session: 42% used" data-row="limit">
+          <span>Session</span>
+          <span><span style="width: max(42%, 6px)" data-part="fill"></span><span aria-hidden="true" style="left: 60%" data-part="tick"></span></span>
+          <span>42%</span>
+        </div>
+        <a href="/usage" aria-label="Limits: Unavailable" data-row="text-only"><span>Limits</span><span data-part="value-only">Unavailable</span></a>
+      </div></div>
+    </div></div>
+    <div data-thread-details-block-id="context"><button></button><div data-thread-details-block>
+      <div><div>
+        <div tabindex="0" aria-label="Context: 18% used" data-row="context">
+          <span>Context</span>
+          <span><span style="width: max(18%, 6px)" data-part="fill"></span><span aria-hidden="true" style="left: 80%" data-part="tick"></span></span>
+          <span>36k / 200k</span>
+        </div>
+      </div></div>
+    </div></div>
+    <div data-thread-details-block-id="machineLoad"><button></button><div data-thread-details-block>
+      <div><div>
+        <div tabindex="0" aria-label="CPU: 7%" data-row="cpu">
+          <span>CPU</span>
+          <span><span style="width: max(7%, 6px)" data-part="fill"></span></span>
+          <span>7%</span>
+        </div>
+        <div tabindex="0" aria-label="Memory: 0%" data-row="empty">
+          <span>Memory</span>
+          <span></span>
+          <span>0%</span>
+        </div>
+      </div></div>
+    </div></div>
+  </div>
+</div>
+</body>
+</html>

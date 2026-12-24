@@ -1,0 +1,8 @@
+/* The engraved hills, shown behind the conversation. The image sits beside
+   the theme file; T3 Code hands it over as --theme-background-image. */
+[data-workspace-area="conversation"] {
+  background: linear-gradient(#050607b8, #050607d9), var(--theme-background-image) center bottom / cover no-repeat !important;
+}
+[data-chat-header] {
+  background: transparent !important;
+}

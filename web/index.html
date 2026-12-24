@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="tandemdesk-token" content="__TOKEN__">
+<meta name="color-scheme" content="dark light">
+<title>tandemdesk</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<svg id="art" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMax slice"></svg>
+<a class="skip" href="#prompt">Skip to the prompt box</a>
+
+<div class="desk">
+  <nav class="rail glass" id="rail" aria-label="Threads">
+    <div class="brand">
+      <img src="/icon.svg" alt="" width="22" height="22">
+      <span>tandemdesk</span>
+    </div>
+    <button class="btn wide" id="new-thread" type="button">New thread</button>
+    <ul class="threads" id="threads"></ul>
+    <div class="rail-foot">
+      <button class="btn quiet" id="open-models" type="button">Models</button>
+      <button class="btn quiet" id="open-settings" type="button">Settings</button>
+    </div>
+  </nav>
+
+  <main class="stage" id="stage">
+    <header class="topbar">
+      <button class="btn quiet only-narrow" id="toggle-rail" type="button" aria-controls="rail" aria-expanded="false">Threads</button>
+      <h1 id="thread-title">New thread</h1>
+      <button class="btn quiet" id="add-pane" type="button">Add a model</button>
+      <button class="btn quiet only-narrow" id="toggle-dials" type="button" aria-controls="dials" aria-expanded="false">Gauges</button>
+    </header>
+    <section class="panes" id="panes" aria-label="Replies, one column per model"></section>
+    <form class="composer glass" id="composer">
+      <label class="visually-hidden" for="prompt">Your prompt, sent to every model on the desk</label>
+      <textarea id="prompt" rows="2" placeholder="Ask once. Every model on the desk answers." autocomplete="off"></textarea>
+      <div class="composer-row">
+        <div class="popover-host">
+          <button class="btn quiet" id="skills-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="skills-pop">Skills</button>
+          <div class="popover glass" id="skills-pop" hidden></div>
+        </div>
+        <span class="hint" id="composer-hint">Enter to send, Shift+Enter for a new line</span>
+        <button class="btn" id="stop" type="button" hidden>Stop</button>
+        <button class="btn primary" id="send" type="submit">Send</button>
+      </div>
+    </form>
+  </main>
+
+  <aside class="dials glass" id="dials" aria-label="Gauges">
+    <section>
+      <h2>This computer</h2>
+      <div class="rings" id="rings"></div>
+    </section>
+    <section>
+      <h2>Context</h2>
+      <div id="context"></div>
+    </section>
+    <section>
+      <h2>Limits</h2>
+      <div id="limits"></div>
+    </section>
+    <section>
+      <h2>Today</h2>
+      <div id="today"></div>
+    </section>
+  </aside>
+</div>
+
+<dialog id="models-dialog" class="glass" aria-labelledby="models-title">
+  <header><h2 id="models-title">Models</h2><button class="btn quiet" type="button" data-close>Close</button></header>
+  <div class="dialog-body" id="models-body"></div>
+</dialog>
+
+<dialog id="settings-dialog" class="glass" aria-labelledby="settings-title">
+  <header><h2 id="settings-title">Settings</h2><button class="btn quiet" type="button" data-close>Close</button></header>
+  <div class="dialog-body" id="settings-body"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

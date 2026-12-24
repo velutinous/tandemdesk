@@ -1,0 +1,19 @@
+{
+  "name": "tandemdesk",
+  "version": "0.1.0",
+  "description": "Run AI models and coding agents side by side in a dark glass desk, with live gauges, skills, and any model API you add.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "tandemdesk": "bin/tandemdesk.mjs" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node bin/tandemdesk.mjs",
+    "demo": "node bin/tandemdesk.mjs demo",
+    "build:t3": "node t3/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": { "@anthropic-ai/sdk": "^1.25.0" },
+  "files": ["bin", "lib", "web", "skills", "t3", "README.md", "LICENSE"],
+  "repository": { "type": "git", "url": "git+https://github.com/velutinous/tandemdesk.git" },
+  "keywords": ["ai", "llm", "claude", "openai", "gemini", "ollama", "agents", "desk", "t3-code", "theme"]
+}
