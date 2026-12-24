@@ -656,7 +656,7 @@ function providerForm(base, onDone) {
   } else {
     form.append(
       field("Address", baseUrl, base.kind === "openai" ? "The part before /chat/completions." : null),
-      el("div", { class: "two" }, field("Read the key from this environment variable", keyEnv, "Safest. Set it in your shell before starting tandemdesk."), field("Or save a key on this computer", key, base.key?.has ? `A key is in use (from ${base.key.from === "environment" ? "the environment" : "a saved key"}${base.key.tail ? `, ending ${base.key.tail}` : ""}).` : "Kept in a private file in your tandemdesk settings. Never shown again.")),
+      el("div", { class: "two" }, field("Read the key from this environment variable", keyEnv, "Safest. Set it in your shell before starting tandemdesk."), field("Or save a key on this computer", key, base.key?.has ? `A key is in use (from ${base.key.from === "environment" ? "the environment" : "a saved key"}).` : "Kept in a private file in your tandemdesk settings. Never shown again.")),
     );
     if (base.keys) form.append(el("p", { class: "meta" }, "Create a key at ", el("a", { href: base.keys, target: "_blank", rel: "noreferrer noopener", text: base.keys.replace("https://", "") }), ". Usage is billed by that service."));
   }
@@ -712,7 +712,7 @@ function drawModels() {
 
   for (const p of ui.data.providers) {
     const check = checks.get(p.id);
-    const keyText = p.builtin ? "Built in. Sends back canned text so you can try the desk without an account." : p.kind === "agent" ? `Runs the ${p.agent === "custom" ? p.command.split(" ")[0] : p.agent} command on this computer.` : p.key.has ? `Key from ${p.key.from === "environment" ? `the environment (${p.keyEnv})` : "a saved key"}${p.key.tail ? `, ending ${p.key.tail}` : ""}.` : p.keyEnv ? `No key yet: ${p.keyEnv} is not set.` : "No key set (fine for a local service).";
+    const keyText = p.builtin ? "Built in. Sends back canned text so you can try the desk without an account." : p.kind === "agent" ? `Runs the ${p.agent === "custom" ? p.command.split(" ")[0] : p.agent} command on this computer.` : p.key.has ? `Key from ${p.key.from === "environment" ? `the environment (${p.keyEnv})` : "a saved key"}.` : p.keyEnv ? `No key yet: ${p.keyEnv} is not set.` : "No key set (fine for a local service).";
     body.append(
       el(
         "div",

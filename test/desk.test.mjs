@@ -87,7 +87,7 @@ test("a saved key never reaches the browser, a thread, the ledger or an error", 
   assert.equal(api.seen[0].headers.authorization, `Bearer ${SENTINEL}`);
   assert.ok(!JSON.stringify(desk.state()).includes(SENTINEL), "state");
   assert.ok(!JSON.stringify(events).includes(SENTINEL), "events");
-  assert.equal(desk.state().providers[0].key.tail, "cdef");
+  assert.equal("tail" in desk.state().providers[0].key, false);
   const files = everything(store.dir);
   assert.equal(files.split(SENTINEL).length - 1, 1, "the key is stored exactly once");
   assert.match(files, /== keys\.json\n\{\n  "p_/);
@@ -231,7 +231,7 @@ test("a key saved over the web is never sent back", async () => {
   assert.equal((await call(`/api/providers/${p.id}/key`, { method: "PUT", body: { key: SENTINEL } })).status, 200);
   const state = await (await call("/api/state")).text();
   assert.ok(!state.includes(SENTINEL));
-  assert.match(state, /"tail":"cdef"/);
+  assert.doesNotMatch(state, /cdef/);
   assert.equal((await call(`/api/providers/${p.id}/key`, { method: "DELETE" })).status, 200);
   assert.match(await (await call("/api/state")).text(), /"has":false/);
   await app.close();
