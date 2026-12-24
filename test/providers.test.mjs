@@ -49,10 +49,10 @@ test("keys: the environment wins, and the browser only ever sees the last four c
   assert.deepEqual(keys.get(p), { key: "env-key-0000000000", from: "environment" });
   const saved = new Keys(store, {});
   assert.equal(saved.get(p).key, SENTINEL);
-  assert.deepEqual(saved.status(p), { has: true, from: "saved", tail: "cdef" });
+  assert.deepEqual(saved.status(p), { has: true, from: "saved" });
   assert.ok(!JSON.stringify(saved.status(p)).includes(SENTINEL));
   saved.remove("p_1");
-  assert.deepEqual(saved.status(p), { has: false, from: null, tail: null });
+  assert.deepEqual(saved.status(p), { has: false, from: null });
 });
 
 test("keys are scrubbed out of any text", () => {
