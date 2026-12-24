@@ -70,15 +70,18 @@ async function film() {
     await go(target);
     await (typeof target === "string" ? page.locator(target).first() : target).click();
   };
-  const say = async (text) => {
-    await click("#prompt");
-    await page.keyboard.type(text, { delay: 28 });
+  // Types into one column's own box and sends it; only that column answers.
+  const say = async (text, column, { waitForIt = true } = {}) => {
+    const box = page.locator(".pane-ask textarea").nth(column);
+    await click(box);
+    await page.keyboard.type(text, { delay: 26 });
     await wait(350);
-    const before = await page.locator(".reply-tools").count();
-    const columns = await page.locator(".pane").count();
+    const section = page.locator("#panes .pane").nth(column);
+    const before = await section.locator(".reply-tools").count();
     await page.keyboard.press("Enter");
-    await page.waitForFunction(([n, c]) => document.querySelectorAll(".reply-tools").length >= n + c, [before, columns], { timeout: 30000 });
-    await wait(2200);
+    if (!waitForIt) return;
+    await page.waitForFunction(([c, n]) => document.querySelectorAll("#panes .pane")[c].querySelectorAll(".reply-tools").length > n, [column, before], { timeout: 30000 });
+    await wait(1500);
   };
 
   await wait(900);
@@ -87,15 +90,18 @@ async function film() {
   await wait(900);
   await click(page.getByRole("menuitemradio", { name: "demo-coder" }).first());
   await wait(900);
-  await say("Explain what a race condition is.");
-  // A third column, then a follow-up to all three.
+  // Each column gets its own prompt. The second is sent while the first is still writing.
+  await say("Write a withdraw function that is safe to call twice.", 0, { waitForIt: false });
+  await say("Explain what a race condition is.", 1);
+  // A third column with its own model and its own question.
   await click("#add-pane");
   await wait(700);
   await click(page.locator(".model-button").nth(2));
   await wait(800);
   await click(page.locator(".model-menu:not([hidden])").getByRole("menuitemradio", { name: "demo-quick" }));
   await wait(700);
-  await say("How would you fix it?");
+  await say("Give me three names for this tool.", 2);
+  await say("Now make it shorter.", 0);
   // Where a real model API is added.
   await click("#open-models");
   await wait(900);
@@ -124,7 +130,7 @@ async function film() {
   writeFileSync(join(frames, "list.txt"), `${list}\nfile '${shots.at(-1).file}'\n`);
   const from = ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(frames, "list.txt")];
   execFileSync("ffmpeg", [...from, "-vf", "fps=24,format=yuv420p", "-c:v", "libx264", "-crf", "23", "-preset", "slow", "-movflags", "+faststart", join(out, "tandemdesk.mp4")]);
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-t", "19", "-i", join(out, "tandemdesk.mp4"), "-vf", "fps=8,scale=880:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=48[p];[b][p]paletteuse=dither=none", join(out, "desk.gif")]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-t", "21", "-i", join(out, "tandemdesk.mp4"), "-vf", "fps=8,scale=880:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=48[p];[b][p]paletteuse=dither=none", join(out, "desk.gif")]);
   rmSync(frames, { recursive: true, force: true });
 }
 
@@ -135,9 +141,13 @@ async function open({ theme = "silverline", width = 1440, height = 860, scale = 
   await page.waitForSelector(".pane");
   return page;
 }
+// A different prompt in each column, the way the desk is meant to be used.
 async function ask(page) {
-  await page.fill("#prompt", PROMPT);
-  await page.keyboard.press("Enter");
+  const prompts = [PROMPT, "Give me three names for a tool that compares AI models."];
+  for (const [i, text] of prompts.entries()) {
+    await page.locator(".pane-ask textarea").nth(i).fill(text);
+    await page.locator(".pane-ask textarea").nth(i).press("Enter");
+  }
   await page.waitForFunction(() => document.querySelectorAll(".reply-tools").length >= 2, null, { timeout: 20000 });
   await page.waitForTimeout(1700);
 }

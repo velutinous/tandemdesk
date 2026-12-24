@@ -1,8 +1,8 @@
 # tandemdesk
 
-Ask once and compare the answers. tandemdesk runs AI models and coding agents side by side in your browser, with live gauges, reusable skills, and any model API you care to add.
+Several models open at once, each with its own chat. tandemdesk runs AI models and coding agents side by side in your browser, with live gauges, reusable skills, and any model API you care to add.
 
-![A model is chosen from a menu, one prompt is typed, and two columns write their answers at the same time while the gauges on the right move](docs/shots/desk.gif)
+![A model is chosen from a menu, then each column is given its own prompt and writes its own answer while the gauges on the right move](docs/shots/desk.gif)
 
 **[Try the preview in your browser](https://velutinous.github.io/tandemdesk/preview/)** or [watch the one-minute video](docs/shots/tandemdesk.mp4). Both use the built-in demo models, which send canned text and say so. Nothing in them is a real AI answer.
 
@@ -24,7 +24,7 @@ npx github:velutinous/tandemdesk
 
 ## What you get
 
-- **Side by side.** Up to four columns, each a model. One prompt goes to all of them at once, and each keeps its own conversation. One model failing never stops the others.
+- **Side by side.** Up to four columns, each a model with its own prompt box and its own conversation. A prompt goes only to the column you type it in, and you can prompt one column while another is still writing. A bar at the bottom sends one prompt to every column when you want to compare answers. One model failing never stops the others.
 - **Any model API.** Anthropic, OpenAI, Google Gemini, OpenRouter, Groq, Mistral, DeepSeek and xAI are ready-made. Ollama and LM Studio cover models on your own machine. Anything else that speaks the OpenAI chat format can be added by its address.
 - **Agents you already have.** Claude Code, Codex and Gemini CLI run through their own command line, so they use the sign-in you already did. Any other command-line agent can be added by typing its command.
 - **Live gauges.** Processor, memory and disk as ring gauges. A context bar per model with tick marks. Rate-limit bars read from what each service reports. A daily budget bar with a marker for an even pace.
@@ -122,7 +122,7 @@ Colours you leave out fall back to a built-in theme. A theme exported from T3 Co
 
 ## How this compares to T3 Code
 
-T3 Code is a full control plane for coding agents: phone apps, remote machines, git worktrees and approvals. tandemdesk is much smaller and does a different job. It is for putting several models next to each other on the same prompt, including ones T3 Code has no provider for, and seeing what each one costs. If you live in T3 Code, the [theme and gauge pack](t3/README.md) brings the look there.
+T3 Code is a full control plane for coding agents: phone apps, remote machines, git worktrees and approvals. tandemdesk is much smaller and does a different job. It is for keeping several models next to each other, on their own prompts or on the same one, including ones T3 Code has no provider for, and seeing what each one costs. If you live in T3 Code, the [theme and gauge pack](t3/README.md) brings the look there.
 
 ## What has and has not been checked
 

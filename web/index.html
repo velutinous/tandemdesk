@@ -11,7 +11,7 @@
 </head>
 <body>
 <svg id="art" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMax slice"></svg>
-<a class="skip" href="#prompt">Skip to the prompt box</a>
+<a class="skip" href="#panes">Skip to the models</a>
 
 <div class="desk">
   <nav class="rail glass" id="rail" aria-label="Threads">
@@ -36,8 +36,8 @@
     </header>
     <section class="panes" id="panes" aria-label="Replies, one column per model"></section>
     <form class="composer glass" id="composer">
-      <label class="visually-hidden" for="prompt">Your prompt, sent to every model on the desk</label>
-      <textarea id="prompt" rows="2" placeholder="Ask once. Every model on the desk answers." autocomplete="off"></textarea>
+      <label class="visually-hidden" for="prompt">A prompt for every column at once</label>
+      <textarea id="prompt" rows="1" placeholder="Or ask every column at once" autocomplete="off"></textarea>
       <div class="composer-row">
         <div class="popover-host">
           <button class="btn quiet" id="skills-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="skills-pop">Skills</button>

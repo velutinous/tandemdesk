@@ -8,7 +8,7 @@ const ui = {
   data: null, // what the server knows: providers, skills, themes, threads
   thread: null, // the open thread, or null for a fresh one
   draft: [], // panes chosen before the first message
-  running: false,
+  busy: new Set(), // ids of the columns that are replying
   live: new Map(), // pane id -> { text, node, notes } while a reply streams
   skills: [],
 };
@@ -91,7 +91,7 @@ function defaultPanes() {
 }
 
 async function changePanes(next) {
-  if (ui.running) return toast("Wait for the replies to finish, or stop them first.");
+  if (ui.busy.size) return toast("Wait for the replies to finish, or stop them first.");
   try {
     if (ui.thread) ui.thread = await api(`api/threads/${ui.thread.id}/panes`, { method: "PUT", body: { panes: next } });
     else {
@@ -206,9 +206,9 @@ function drawPanes() {
         el(
           "div",
           { class: "welcome" },
-          el("h2", { text: index === 0 ? "Ask once, compare the answers" : provider(pane.provider)?.name || "Model" }),
-          el("p", { text: index === 0 ? "Each column is a model. Your prompt goes to all of them at the same time, and each keeps its own conversation." : "This column answers the same prompts alongside the others." }),
-          index === 0 ? el("div", { class: "starters" }, STARTERS.map((s) => el("button", { class: "btn", type: "button", text: s, onclick: () => (($("prompt").value = s), $("prompt").focus()) }))) : null,
+          el("h2", { text: index === 0 ? "One column, one model" : provider(pane.provider)?.name || "Model" }),
+          el("p", { text: index === 0 ? "Each column has its own prompt box and keeps its own conversation. The bar at the bottom is there for when you want every column to answer the same prompt." : "Ask this model on its own in the box below." }),
+          index === 0 ? el("div", { class: "starters" }, STARTERS.map((s) => el("button", { class: "btn", type: "button", text: s, onclick: () => { const box = document.querySelector(".pane-ask textarea"); box.value = s; box.focus(); } }))) : null,
           pane.provider === "demo" && index === 0 ? el("p", { text: "You are on the demo model, which is not an AI. Open Models to add a real one." }) : null,
         ),
       );
@@ -223,6 +223,7 @@ function drawPanes() {
       el("div", { class: "pane-head" }, modelSelect(pane, index), list.length > 1 ? el("button", { class: "btn quiet", type: "button", text: "Remove", "aria-label": `Remove column ${index + 1}`, onclick: () => changePanes(list.filter((_, i) => i !== index).map((p) => ({ provider: p.provider, model: p.model }))) }) : null),
       body,
       footText(pane),
+      askBox(pane, index),
     );
     host.append(section);
     body.scrollTop = body.scrollHeight;
@@ -231,6 +232,29 @@ function drawPanes() {
   $("thread-title").textContent = ui.thread?.title || "New thread";
   document.title = ui.thread ? `${ui.thread.title} · tandemdesk` : "tandemdesk";
   drawContext();
+  syncBusy();
+}
+
+// The prompt box at the foot of a column. What is typed here goes to this
+// column's model only.
+function askBox(pane, index) {
+  const name = pane.model === "default" ? provider(pane.provider)?.name || "this agent" : pane.model;
+  const box = el("textarea", { rows: 1, placeholder: `Ask ${name}`, "aria-label": `Prompt for column ${index + 1}, ${name} only`, autocomplete: "off" });
+  const grow = () => { box.style.height = "auto"; box.style.height = `${Math.min(box.scrollHeight, 160)}px`; };
+  const form = el("form", { class: "pane-ask" }, box, el("button", { class: "btn stop", type: "button", text: "Stop", hidden: true, onclick: () => ui.thread && api(`api/threads/${ui.thread.id}/stop`, { method: "POST", body: { pane: pane.id } }).catch(() => {}) }), el("button", { class: "btn primary send", type: "submit", text: "Send" }));
+  box.addEventListener("input", grow);
+  box.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = box.value.trim();
+    if (!text || (pane.id && ui.busy.has(pane.id))) return;
+    box.value = "";
+    grow();
+    send(text, index);
+  });
+  return form;
 }
 
 // ---- threads -------------------------------------------------------------------
@@ -251,7 +275,7 @@ function drawThreads() {
 }
 
 async function openThread(id) {
-  if (ui.running) return toast("Wait for the replies to finish, or stop them first.");
+  if (ui.busy.size) return toast("Wait for the replies to finish, or stop them first.");
   try {
     ui.thread = await api(`api/threads/${id}`);
     closeDrawers();
@@ -263,17 +287,17 @@ async function openThread(id) {
 }
 
 function newThread() {
-  if (ui.running) return toast("Wait for the replies to finish, or stop them first.");
+  if (ui.busy.size) return toast("Wait for the replies to finish, or stop them first.");
   ui.thread = null;
   ui.draft = defaultPanes();
   closeDrawers();
   drawThreads();
   drawPanes();
-  $("prompt").focus();
+  document.querySelector(".pane-ask textarea")?.focus();
 }
 
 async function removeThread(t) {
-  if (ui.running && ui.thread?.id === t.id) return toast("Stop the replies first.");
+  if (ui.busy.size && ui.thread?.id === t.id) return toast("Stop the replies first.");
   if (!confirm(`Delete "${t.title}"? This cannot be undone.`)) return;
   try {
     await api(`api/threads/${t.id}`, { method: "DELETE" });
@@ -286,11 +310,17 @@ async function removeThread(t) {
 }
 
 // ---- sending -------------------------------------------------------------------
-function setRunning(on) {
-  ui.running = on;
-  $("send").disabled = on;
-  $("stop").hidden = !on;
-  $("composer-hint").textContent = on ? "Replying…" : "Enter to send, Shift+Enter for a new line";
+// Shows, column by column, whether Send or Stop applies.
+function syncBusy() {
+  const any = ui.busy.size > 0;
+  for (const section of document.querySelectorAll("#panes .pane")) {
+    const on = ui.busy.has(section.dataset.pane);
+    section.querySelector(".pane-ask .send").disabled = on;
+    section.querySelector(".pane-ask .stop").hidden = !on;
+  }
+  $("send").disabled = any;
+  $("stop").hidden = !any;
+  $("composer-hint").textContent = any ? "Replying…" : "Enter to send, Shift+Enter for a new line";
 }
 
 let paintQueued = false;
@@ -337,15 +367,27 @@ function onEvent(event) {
   }
 }
 
-async function send(text) {
-  if (ui.running) return;
-  setRunning(true);
+// Sends a prompt to one column (by its place on the desk), or to every column
+// when no place is given.
+async function send(text, index = null) {
+  let targets = [];
+  let lost = false;
   try {
+    // Two columns sent at nearly the same moment must end up in one thread.
     if (!ui.thread) {
-      ui.thread = await api("api/threads", { method: "POST", body: { panes: ui.draft } });
-      drawPanes();
+      ui.creating ||= api("api/threads", { method: "POST", body: { panes: ui.draft } }).then((t) => {
+        // Keep what is already typed in the other columns across the redraw.
+        const typed = [...document.querySelectorAll(".pane-ask textarea")].map((box) => box.value);
+        ui.thread = t;
+        drawPanes();
+        document.querySelectorAll(".pane-ask textarea").forEach((box, i) => (box.value = typed[i] || ""));
+      }).finally(() => (ui.creating = null));
+      await ui.creating;
     }
-    for (const pane of ui.thread.panes) {
+    targets = index == null ? [...ui.thread.panes] : [ui.thread.panes[index]].filter(Boolean);
+    if (!targets.length || targets.some((p) => ui.busy.has(p.id))) return toast(index == null ? "Wait for the replies to finish, or stop them first." : "This column is still replying.");
+    for (const pane of targets) {
+      ui.busy.add(pane.id);
       pane.messages.push({ role: "user", content: text });
       const body = document.querySelector(`[data-pane="${pane.id}"] .pane-body`);
       body.querySelector(".welcome")?.remove();
@@ -355,9 +397,10 @@ async function send(text) {
       body.scrollTop = body.scrollHeight;
       ui.live.set(pane.id, { text: "", node: node.body, wrap: node.wrap, dirty: false });
     }
+    syncBusy();
     if (ui.thread.title === "New thread") ui.thread.title = text.replace(/\s+/g, " ").slice(0, 60);
     $("thread-title").textContent = ui.thread.title;
-    const res = await fetch(`api/threads/${ui.thread.id}/run`, { method: "POST", headers: { "x-tandemdesk-token": TOKEN, "content-type": "application/json" }, body: JSON.stringify({ prompt: text, skills: ui.skills }) });
+    const res = await fetch(`api/threads/${ui.thread.id}/run`, { method: "POST", headers: { "x-tandemdesk-token": TOKEN, "content-type": "application/json" }, body: JSON.stringify({ prompt: text, skills: ui.skills, pane: index == null ? undefined : targets[0].id }) });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The desk could not start that.");
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
@@ -376,20 +419,22 @@ async function send(text) {
   } catch (error) {
     toast(error.message);
   } finally {
-    // Anything still marked as writing lost its connection.
-    if (ui.live.size && ui.thread) {
-      ui.live.clear();
+    // A column of this prompt that is still marked as writing lost its connection.
+    for (const pane of targets) {
+      if (ui.live.delete(pane.id)) lost = true;
+      ui.busy.delete(pane.id);
+    }
+    if (lost && ui.thread && !ui.busy.size) {
       try {
         ui.thread = await api(`api/threads/${ui.thread.id}`);
       } catch {}
       drawPanes();
     }
-    setRunning(false);
+    syncBusy();
     try {
       ui.data.threads = (await api("api/state")).threads;
     } catch {}
     drawThreads();
-    $("prompt").focus();
   }
 }
 
@@ -534,7 +579,7 @@ async function watchGauges() {
           rings.cpu.set(g.cpu.share, `${g.cpu.cores} cores`);
           rings.memory.set(g.memory.share, `${fmt.bytes(g.memory.used)} of ${fmt.bytes(g.memory.total)}`);
           if (g.disk) rings.disk.set(g.disk.share, `${fmt.bytes(g.disk.total - g.disk.used)} free`);
-          if (!ui.running) {
+          if (!ui.busy.size) {
             ui.today = g.today;
             drawToday();
           }
@@ -760,7 +805,7 @@ async function boot() {
   $("composer").addEventListener("submit", (e) => {
     e.preventDefault();
     const text = prompt.value.trim();
-    if (!text || ui.running) return;
+    if (!text || ui.busy.size) return;
     prompt.value = "";
     grow();
     send(text);

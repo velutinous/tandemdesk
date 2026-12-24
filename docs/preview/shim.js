@@ -131,20 +131,22 @@ async function api(path, method, body) {
     return json(t);
   }
   if ((m = /^threads\/(t_[0-9a-f]+)\/stop$/.exec(path))) {
-    running.get(m[1])?.abort();
+    for (const [key, stopper] of running) if (key.startsWith(`${m[1]}/`) && (!body.pane || key === `${m[1]}/${body.pane}`)) stopper.abort();
     return json({ stopped: true });
   }
   if ((m = /^threads\/(t_[0-9a-f]+)\/run$/.exec(path))) {
     const t = threads.get(m[1]);
     const text = String(body.prompt || "").trim();
+    const targets = body.pane ? t.panes.filter((p) => p.id === body.pane) : t.panes;
+    if (!targets.length || targets.some((p) => running.has(`${t.id}/${p.id}`))) return json({ error: "This column is already replying." }, 409);
     if (t.title === "New thread") t.title = text.replace(/\s+/g, " ").slice(0, 60);
     t.updatedAt = Date.now();
-    const stopper = new AbortController();
-    running.set(t.id, stopper);
-    for (const pane of t.panes) pane.messages.push({ role: "user", content: text });
+    for (const pane of targets) {
+      running.set(`${t.id}/${pane.id}`, new AbortController());
+      pane.messages.push({ role: "user", content: text });
+    }
     return events(async (send, close) => {
-      await Promise.all(t.panes.map((pane) => runPane(t, pane, send, stopper.signal)));
-      running.delete(t.id);
+      await Promise.all(targets.map((pane) => runPane(t, pane, send, running.get(`${t.id}/${pane.id}`).signal).finally(() => running.delete(`${t.id}/${pane.id}`))));
       send({ type: "done", today: todayNow() });
       close();
     });
