@@ -10,6 +10,7 @@
     "start": "node bin/tandemdesk.mjs",
     "demo": "node bin/tandemdesk.mjs demo",
     "build:t3": "node t3/build.mjs",
+    "build:preview": "node scripts/preview.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": { "@anthropic-ai/sdk": "^1.25.0" },

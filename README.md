@@ -2,7 +2,9 @@
 
 Ask once and compare the answers. tandemdesk runs AI models and coding agents side by side in your browser, with live gauges, reusable skills, and any model API you care to add.
 
-![Two models answering the same prompt side by side, with gauges for the computer, context and limits on the right](docs/desk.png)
+![A model is chosen from a menu, one prompt is typed, and two columns write their answers at the same time while the gauges on the right move](docs/shots/desk.gif)
+
+**[Try the preview in your browser](https://velutinous.github.io/tandemdesk/preview/)** or [watch the one-minute video](docs/shots/tandemdesk.mp4). Both use the built-in demo models, which send canned text and say so. Nothing in them is a real AI answer.
 
 It runs on your own computer. There is no account, no telemetry and nothing to host.
 
@@ -29,6 +31,20 @@ npx github:velutinous/tandemdesk
 - **Skills for every model.** A skill is a folder with a `SKILL.md`, the same format Claude Code uses. Switch one on and its instructions go to every model on the desk, not only Claude.
 - **Dark glass themes.** Silverline (black and silver over engraved hills), Slate and Daybreak. Themes exported from T3 Code can be dropped in.
 - **A pack for T3 Code.** The same look for [T3 Code](https://github.com/pingdotgg/t3code), with restyled gauge panels. See [t3/README.md](t3/README.md).
+
+## Previews
+
+Every picture here was taken from the browser preview by [`scripts/shots.mjs`](scripts/shots.mjs), with the demo models.
+
+| Silverline | Slate | Daybreak |
+| --- | --- | --- |
+| ![The desk in the Silverline theme: black glass panels over engraved silver hills](docs/shots/desk-silverline.webp) | ![The desk in the Slate theme: flat dark grey panels with no background art](docs/shots/desk-slate.webp) | ![The desk in the Daybreak theme: light panels with dark text](docs/shots/desk-daybreak.webp) |
+
+| On a phone | Adding a model API | Settings |
+| --- | --- | --- |
+| <img src="docs/shots/phone.webp" width="220" alt="The desk at phone width: the columns are stacked and the threads and gauges are behind tabs"> | ![The Models dialog, listing the services that can be added](docs/shots/models.webp) | ![The Settings dialog with the three themes, the daily budget and the working folder](docs/shots/settings.webp) |
+
+The preview is the real page from `web/` with the server swapped for a small stand-in, built by `npm run build:preview` into `docs/preview`. It cannot reach a real model, a key or your files, and its processor, memory and disk readings are sample numbers, because a web page cannot read those.
 
 ## Adding a model API
 
